@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Swift CDRJ — Conferência de Carga</title>
 
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#e13e00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conferência CDRJ">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
@@ -14,14 +23,14 @@
 
 <style>
 :root{
-  --bg:#141416;
-  --panel:#1c1c1f;
-  --panel-2:#242428;
-  --border:#333338;
-  --text:#f5f5f6;
-  --text-dim:#98989c;
-  --accent:#C8102E;
-  --accent-dark:#8f0b21;
+  --bg:#131313;
+  --panel:#1c1c1c;
+  --panel-2:#242424;
+  --border:#3a3a3a;
+  --text:#c9c9c9;
+  --text-dim:#8c8c8c;
+  --accent:#e13e00;
+  --accent-dark:#a82f00;
   --ok:#2fbf71;
   --warn:#f2b134;
   --danger:#ff5c5c;
@@ -104,7 +113,7 @@ main{flex:1;padding:16px;padding-bottom:40px;}
 .panel.active{display:block;animation:fade .2s ease;}
 @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
 
-h2{font-family:var(--font-display);font-size:19px;letter-spacing:.02em;margin:0 0 6px;color:var(--text);}
+h2{font-family:var(--font-display);font-size:19px;letter-spacing:.02em;margin:0 0 6px;color:var(--accent);}
 .sub{color:var(--text-dim);font-size:13.5px;margin:0 0 18px;line-height:1.5;}
 
 .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:14px;}
@@ -121,8 +130,8 @@ h2{font-family:var(--font-display);font-size:19px;letter-spacing:.02em;margin:0 
 input[type=file]{display:none;}
 
 label{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;font-family:var(--font-display);}
-select,input[type=text]{
-  width:100%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+select,input[type=text],input[type=password],input[type=number]{
+  width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--border);color:var(--text);
   padding:10px 12px;border-radius:8px;font-family:var(--font-body);font-size:14px;
 }
 select:focus,input:focus{outline:none;border-color:var(--accent);}
@@ -184,6 +193,18 @@ td.mono{font-family:var(--font-mono);}
 .badge.ok{background:rgba(52,211,153,.15);color:var(--ok);}
 .badge.pendente{background:rgba(251,191,36,.15);color:var(--warn);}
 .badge.excedente{background:rgba(248,113,113,.15);color:var(--danger);}
+.badge.em_andamento{background:rgba(242,177,52,.15);color:var(--warn);}
+.badge.concluida{background:rgba(47,191,113,.15);color:var(--ok);}
+.badge.cancelada{background:rgba(255,92,92,.15);color:var(--danger);}
+
+.hist-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;}
+.hist-card.current{border-color:var(--accent);}
+.hist-card .hist-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;}
+.hist-card .hist-title{font-family:var(--font-display);font-weight:600;font-size:15px;color:var(--text);}
+.hist-card .hist-date{font-size:11.5px;color:var(--text-dim);margin-top:2px;}
+.hist-card .hist-stats{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12.5px;color:var(--text-dim);margin:8px 0 10px;}
+.hist-card .hist-stats b{color:var(--text);}
+.hist-empty{text-align:center;padding:36px 16px;color:var(--text-dim);font-size:13.5px;}
 
 .filter-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--text-dim);}
 .filter-row input{width:auto;}
@@ -217,8 +238,10 @@ td.mono{font-family:var(--font-mono);}
 }
 .qty-btn:active{background:var(--accent);color:#fff;}
 #qm-qty{
-  flex:1;text-align:center;font-family:var(--font-mono);font-size:26px;font-weight:700;
-  padding:8px;-moz-appearance:textfield;
+  flex:1;min-width:0;width:100%;box-sizing:border-box;text-align:center;
+  font-family:var(--font-mono);font-size:26px;font-weight:700;
+  padding:8px;border:1px solid var(--border);border-radius:10px;
+  background:var(--panel-2);color:var(--text);-moz-appearance:textfield;
 }
 #qm-qty::-webkit-outer-spin-button,#qm-qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 .qty-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
@@ -257,6 +280,21 @@ td.mono{font-family:var(--font-mono);}
   </div>
 </div>
 
+<div class="modal-overlay" id="pwd-modal">
+  <div class="modal-box">
+    <div class="modal-code" style="color:var(--accent);font-family:var(--font-display);font-size:20px;">🔒 Área restrita</div>
+    <div class="modal-desc">Esta aba mostra os totais do pedido importado. Digite a senha para continuar.</div>
+    <div style="margin-top:16px;">
+      <input type="password" id="pwd-input" placeholder="Senha" autocomplete="off">
+    </div>
+    <div id="pwd-error" style="color:var(--danger);font-size:12px;margin-top:8px;display:none;">Senha incorreta.</div>
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-accent" id="pwd-confirm" type="button">Entrar</button>
+      <button class="btn btn-ghost" id="pwd-cancel" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <div class="app">
 
   <div class="topbar">
@@ -278,7 +316,8 @@ td.mono{font-family:var(--font-mono);}
   <nav class="tabs">
     <button class="tab-btn active" data-tab="import"><span class="num">01</span>Importar</button>
     <button class="tab-btn" data-tab="scan" disabled><span class="num">02</span>Escanear</button>
-    <button class="tab-btn" data-tab="results" disabled><span class="num">03</span>Conferir</button>
+    <button class="tab-btn" data-tab="results" disabled><span class="num">03</span>Conferir 🔒</button>
+    <button class="tab-btn" data-tab="history"><span class="num">04</span>Histórico 🔒</button>
   </nav>
 
   <main>
@@ -317,6 +356,10 @@ td.mono{font-family:var(--font-mono);}
           <label>Coluna da remessa (opcional)</label>
           <select id="col-remessa"></select>
           <div class="sub" style="margin:8px 0 0;">Se um mesmo código aparecer em mais de uma remessa, você recebe um aviso ao confirmar.</div>
+          <div style="height:12px;"></div>
+          <label>Identificador da conferência (opcional)</label>
+          <input type="text" id="conf-identificador" placeholder="Ex: Remessa 4521, Pedido 88…">
+          <div class="sub" style="margin:8px 0 0;">Se deixar em branco, um identificador é gerado automaticamente (pela remessa ou pela data/hora).</div>
         </div>
 
         <div class="preview-wrap">
@@ -388,12 +431,23 @@ td.mono{font-family:var(--font-mono);}
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-accent" id="btn-export">Exportar relatório (CSV)</button>
+        <button class="btn btn-accent" id="btn-finish-conf">🏁 Finalizar conferência</button>
+        <button class="btn btn-ghost" id="btn-export">Exportar relatório (CSV)</button>
         <button class="btn btn-ghost" id="btn-share-whatsapp">📲 Compartilhar no WhatsApp</button>
         <button class="btn btn-ghost" id="btn-save-session">💾 Salvar sessão</button>
         <button class="btn btn-ghost" id="btn-reset-conf">Zerar conferência</button>
+        <button class="btn btn-danger" id="btn-cancel-conf">Cancelar conferência</button>
         <button class="btn btn-danger" id="btn-new-base">Importar nova base</button>
       </div>
+    </section>
+
+    <!-- ================= TAB 4: HISTÓRICO ================= -->
+    <section class="panel" id="tab-history">
+      <h2>Histórico de conferências</h2>
+      <p class="sub">Conferências finalizadas, canceladas ou concluídas automaticamente ficam registadas aqui, neste aparelho.</p>
+
+      <div id="history-current"></div>
+      <div id="history-list"></div>
     </section>
 
   </main>
@@ -410,10 +464,74 @@ let foraDaBase = [];        // lista de {codigo, hora} lidos e não encontrados 
 let lastScanLog = [];       // últimos eventos de leitura (para a lista "últimos escaneados")
 let scanHistory = [];       // pilha de leituras confirmadas, para permitir desfazer
 let duplicateCodes = [];    // códigos que aparecem em mais de uma remessa na base importada
+let allRemessas = [];        // todas as remessas distintas da base importada (para gerar identificador)
+let identificador = '';      // identificador da conferência atual
+let autoArchived = false;    // evita duplicar no histórico quando a conferência bate 100% mais de uma vez
 let html5QrCode = null;
 let scanCooldown = { code:null, time:0 };
 let pendingScan = null; // { code, item, fromCamera } aguardando confirmação de quantidade
 let torchOn = false;
+
+/* =========================================================
+   PERSISTÊNCIA (localStorage)
+   ========================================================= */
+const LS_CURRENT = 'cdrj_conferencia_atual_v1';
+const LS_HISTORY = 'cdrj_conferencia_historico_v1';
+
+function lsGet(key){
+  try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function lsSet(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch(e){ return false; } // ex: modo anônimo, storage cheio — a conferência continua funcionando só na memória
+}
+function lsRemove(key){
+  try{ localStorage.removeItem(key); }catch(e){}
+}
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function persistCurrent(){
+  if(base.size === 0){ lsRemove(LS_CURRENT); return; }
+  lsSet(LS_CURRENT, {
+    identificador, base: Array.from(base.entries()), foraDaBase, duplicateCodes,
+    savedAt: new Date().toISOString()
+  });
+}
+
+function computeIdentificador(){
+  if(allRemessas.length === 1) return 'Remessa ' + allRemessas[0];
+  if(allRemessas.length > 1) return allRemessas.length + ' remessas (' + allRemessas.slice(0,3).join(', ') + (allRemessas.length>3?'…':'') + ')';
+  return 'Conferência ' + new Date().toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+
+function buildSnapshot(status){
+  return {
+    id: uid(),
+    identificador: identificador || computeIdentificador(),
+    status, // 'concluida' | 'cancelada'
+    savedAt: new Date().toISOString(),
+    base: Array.from(base.entries()),
+    foraDaBase, duplicateCodes,
+    totals: computeTotals()
+  };
+}
+function pushHistory(entry){
+  let hist = lsGet(LS_HISTORY) || [];
+  hist.unshift(entry);
+  if(hist.length > 300) hist = hist.slice(0, 300); // limite de segurança, não deve ser atingido no uso normal
+  lsSet(LS_HISTORY, hist);
+}
+function checkAutoComplete(){
+  const t = computeTotals();
+  if(t.total > 0 && t.pend === 0 && t.exc === 0 && !autoArchived){
+    autoArchived = true;
+    pushHistory(buildSnapshot('concluida'));
+    document.getElementById('scan-status').textContent = '🎉 Conferência concluída — tudo bateu! Registrada no histórico.';
+  }
+}
 
 /* =========================================================
    HELPERS
@@ -462,24 +580,63 @@ function feedback(kind){
 /* =========================================================
    TABS
    ========================================================= */
+const RESULTS_PASSWORD = '21092000';
+const LOCKED_TABS = ['results', 'history'];
+let unlocked = false;
+
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     if(btn.disabled) return;
-    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
-    if(btn.dataset.tab !== 'scan' && html5QrCode){ stopScanner(); }
-    if(btn.dataset.tab === 'results'){ renderResults(); }
+    if(LOCKED_TABS.includes(btn.dataset.tab) && !unlocked){ openPasswordModal(btn.dataset.tab); return; }
+    activateTab(btn);
   });
 });
+function activateTab(btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  if(btn.dataset.tab !== 'scan' && html5QrCode){ stopScanner(); }
+  if(btn.dataset.tab === 'results'){ renderResults(); }
+  if(btn.dataset.tab === 'history'){ renderHistoryTab(); }
+}
 function goToTab(name){
-  document.querySelector('.tab-btn[data-tab="'+name+'"]').click();
+  const btn = document.querySelector('.tab-btn[data-tab="'+name+'"]');
+  if(LOCKED_TABS.includes(name) && !unlocked){ openPasswordModal(name); return; }
+  activateTab(btn);
 }
 function enableTabs(){
   document.querySelectorAll('.tab-btn')[1].disabled = false;
   document.querySelectorAll('.tab-btn')[2].disabled = false;
 }
+
+let pwdTargetTab = 'results';
+function openPasswordModal(targetTab){
+  pwdTargetTab = targetTab || 'results';
+  document.getElementById('pwd-error').style.display = 'none';
+  document.getElementById('pwd-input').value = '';
+  document.getElementById('pwd-modal').classList.add('show');
+  setTimeout(()=>document.getElementById('pwd-input').focus(), 50);
+}
+function closePasswordModal(){
+  document.getElementById('pwd-modal').classList.remove('show');
+}
+function checkPassword(){
+  const val = document.getElementById('pwd-input').value;
+  if(val === RESULTS_PASSWORD){
+    unlocked = true;
+    closePasswordModal();
+    updateTicker();
+    activateTab(document.querySelector('.tab-btn[data-tab="'+pwdTargetTab+'"]'));
+  } else {
+    document.getElementById('pwd-error').style.display = 'block';
+  }
+}
+document.getElementById('pwd-confirm').addEventListener('click', checkPassword);
+document.getElementById('pwd-cancel').addEventListener('click', closePasswordModal);
+document.getElementById('pwd-input').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ checkPassword(); }
+});
 
 function renderDupWarning(){
   const targets = ['dup-warning-scan','dup-warning-results'];
@@ -630,11 +787,19 @@ document.getElementById('btn-confirm-import').addEventListener('click', ()=>{
   if(base.size === 0){ showImportError('Nenhum código válido encontrado com essa coluna.'); return; }
 
   duplicateCodes = [];
+  allRemessas = [];
   if(remessaCol){
+    const allSet = new Set();
     remessasPorCodigo.forEach((set, code)=>{
       if(set.size > 1) duplicateCodes.push({ code, remessas: Array.from(set) });
+      set.forEach(r=>allSet.add(r));
     });
+    allRemessas = Array.from(allSet);
   }
+
+  const identInput = document.getElementById('conf-identificador').value.trim();
+  identificador = identInput || computeIdentificador();
+  autoArchived = false;
 
   foraDaBase = [];
   lastScanLog = [];
@@ -643,6 +808,7 @@ document.getElementById('btn-confirm-import').addEventListener('click', ()=>{
   enableTabs();
   updateTicker();
   renderDupWarning();
+  persistCurrent();
   goToTab('scan');
 });
 
@@ -713,6 +879,8 @@ function registerScan(code, qty){
   logScan(code, statusLabel, kind, item);
   updateTicker();
   updateUndoButton();
+  persistCurrent();
+  checkAutoComplete();
 }
 
 function updateUndoButton(){
@@ -736,6 +904,7 @@ function undoLastScan(){
   renderLastScans();
   updateTicker();
   updateUndoButton();
+  persistCurrent();
   document.getElementById('scan-status').textContent = 'Desfeito: ' + last.code + ' (−' + last.qty + ')';
 }
 document.getElementById('btn-undo').addEventListener('click', undoLastScan);
@@ -864,7 +1033,7 @@ function computeTotals(){
 }
 function updateTicker(){
   const t = computeTotals();
-  document.getElementById('tk-esperado').textContent = t.esperado;
+  document.getElementById('tk-esperado').textContent = unlocked ? t.esperado : '🔒';
   document.getElementById('tk-conferido').textContent = t.conferido;
   document.getElementById('tk-divergencia').textContent = t.pend + t.exc;
   document.getElementById('tk-fora').textContent = t.fora;
@@ -1015,16 +1184,20 @@ document.getElementById('btn-reset-conf').addEventListener('click', ()=>{
   foraDaBase = [];
   lastScanLog = [];
   scanHistory = [];
+  autoArchived = false;
   document.getElementById('last-scans-list').innerHTML = '';
   updateUndoButton();
   updateTicker();
   renderResults();
+  persistCurrent();
 });
 
-document.getElementById('btn-new-base').addEventListener('click', ()=>{
-  if(!confirm('Isso vai apagar a base e a conferência atual. Continuar?')) return;
+function resetWorkingState(){
   if(html5QrCode) stopScanner();
-  base = new Map(); foraDaBase = []; lastScanLog = []; scanHistory = []; duplicateCodes = []; rawRows = []; headers = [];
+  base = new Map(); foraDaBase = []; lastScanLog = []; scanHistory = []; duplicateCodes = [];
+  allRemessas = []; identificador = ''; autoArchived = false; rawRows = []; headers = [];
+  unlocked = false;
+  lsRemove(LS_CURRENT);
   document.getElementById('mapping-block').style.display = 'none';
   document.getElementById('last-scans-list').innerHTML = '';
   fileInput.value = '';
@@ -1033,8 +1206,147 @@ document.getElementById('btn-new-base').addEventListener('click', ()=>{
   updateUndoButton();
   renderDupWarning();
   updateTicker();
+}
+
+document.getElementById('btn-new-base').addEventListener('click', ()=>{
+  if(!confirm('Isso vai apagar a base e a conferência atual. Continuar?')) return;
+  resetWorkingState();
   goToTab('import');
 });
+
+document.getElementById('btn-finish-conf').addEventListener('click', ()=>{
+  if(base.size === 0) return;
+  if(!confirm('Finalizar esta conferência? Ela será salva no histórico como concluída, e o painel atual será limpo para a próxima.')) return;
+  pushHistory(buildSnapshot('concluida'));
+  resetWorkingState();
+  goToTab('import');
+});
+
+document.getElementById('btn-cancel-conf').addEventListener('click', ()=>{
+  if(base.size === 0) return;
+  if(!confirm('Cancelar esta conferência? Ela será salva no histórico como cancelada, e o painel atual será limpo.')) return;
+  pushHistory(buildSnapshot('cancelada'));
+  resetWorkingState();
+  goToTab('import');
+});
+
+/* =========================================================
+   HISTÓRICO
+   ========================================================= */
+function fmtDate(iso){
+  try{ return new Date(iso).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return iso; }
+}
+const STATUS_LABEL = { em_andamento:'Em andamento', concluida:'Concluída', cancelada:'Cancelada' };
+
+function renderHistoryTab(){
+  const currentBox = document.getElementById('history-current');
+  if(base.size > 0){
+    const t = computeTotals();
+    currentBox.innerHTML =
+      '<div class="hist-card current">'+
+        '<div class="hist-top">'+
+          '<div><div class="hist-title">'+ (identificador || 'Conferência sem identificador') +'</div>'+
+          '<div class="hist-date">Em andamento</div></div>'+
+          '<span class="badge em_andamento">Em andamento</span>'+
+        '</div>'+
+        '<div class="hist-stats">'+
+          '<span>Esperado <b>'+t.esperado+'</b></span>'+
+          '<span>Conferido <b>'+t.conferido+'</b></span>'+
+          '<span>Divergência <b>'+(t.pend+t.exc)+'</b></span>'+
+          '<span>Fora da base <b>'+t.fora+'</b></span>'+
+        '</div>'+
+        '<div class="btn-row"><button class="btn btn-ghost" onclick="goToTab(\'scan\')">Continuar conferência</button></div>'+
+      '</div>';
+  } else {
+    currentBox.innerHTML = '';
+  }
+
+  const hist = lsGet(LS_HISTORY) || [];
+  const listBox = document.getElementById('history-list');
+  if(!hist.length){
+    listBox.innerHTML = '<div class="hist-empty">Nenhuma conferência no histórico ainda.</div>';
+    return;
+  }
+  listBox.innerHTML = hist.map(h=>{
+    const t = h.totals || {};
+    return (
+      '<div class="hist-card">'+
+        '<div class="hist-top">'+
+          '<div><div class="hist-title">'+ h.identificador +'</div>'+
+          '<div class="hist-date">'+ fmtDate(h.savedAt) +'</div></div>'+
+          '<span class="badge '+h.status+'">'+ (STATUS_LABEL[h.status]||h.status) +'</span>'+
+        '</div>'+
+        '<div class="hist-stats">'+
+          '<span>Esperado <b>'+(t.esperado??'—')+'</b></span>'+
+          '<span>Conferido <b>'+(t.conferido??'—')+'</b></span>'+
+          '<span>Divergência <b>'+((t.pend??0)+(t.exc??0))+'</b></span>'+
+          '<span>Fora da base <b>'+(t.fora??0)+'</b></span>'+
+        '</div>'+
+        '<div class="btn-row">'+
+          '<button class="btn btn-ghost" onclick="reopenHistoryEntry(\''+h.id+'\')">↺ Reabrir</button>'+
+          '<button class="btn btn-ghost" onclick="deleteHistoryEntry(\''+h.id+'\')">🗑 Excluir</button>'+
+        '</div>'+
+      '</div>'
+    );
+  }).join('');
+}
+
+function reopenHistoryEntry(id){
+  const hist = lsGet(LS_HISTORY) || [];
+  const idx = hist.findIndex(h=>h.id === id);
+  if(idx < 0) return;
+  if(base.size > 0 && !confirm('Isso vai substituir a conferência em andamento atual por essa do histórico. Continuar?')) return;
+
+  const entry = hist[idx];
+  if(html5QrCode) stopScanner();
+  base = new Map(entry.base);
+  foraDaBase = entry.foraDaBase || [];
+  duplicateCodes = entry.duplicateCodes || [];
+  identificador = entry.identificador || '';
+  allRemessas = [];
+  autoArchived = false;
+  lastScanLog = []; scanHistory = [];
+
+  hist.splice(idx, 1);
+  lsSet(LS_HISTORY, hist);
+  persistCurrent();
+
+  enableTabs();
+  renderDupWarning();
+  updateTicker();
+  updateUndoButton();
+  document.getElementById('last-scans-list').innerHTML = '';
+  renderHistoryTab();
+  goToTab('scan');
+}
+
+function deleteHistoryEntry(id){
+  if(!confirm('Excluir esta conferência do histórico? Essa ação não pode ser desfeita.')) return;
+  let hist = lsGet(LS_HISTORY) || [];
+  hist = hist.filter(h=>h.id !== id);
+  lsSet(LS_HISTORY, hist);
+  renderHistoryTab();
+}
+
+/* =========================================================
+   RESTAURAR CONFERÊNCIA EM ANDAMENTO (ao carregar a página)
+   ========================================================= */
+(function restoreFromLocalStorage(){
+  const cur = lsGet(LS_CURRENT);
+  if(!cur || !cur.base || !cur.base.length) return;
+  base = new Map(cur.base);
+  foraDaBase = cur.foraDaBase || [];
+  duplicateCodes = cur.duplicateCodes || [];
+  identificador = cur.identificador || '';
+  lastScanLog = []; scanHistory = []; autoArchived = false;
+  enableTabs();
+  renderDupWarning();
+  updateTicker();
+  updateUndoButton();
+  document.getElementById('scan-status').textContent = 'Conferência em andamento restaurada automaticamente.';
+  goToTab('scan');
+})();
 </script>
 </body>
 </html>
