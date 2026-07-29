@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Swift CDRJ — Conferência de Carga</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#e13e00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conferência CDRJ">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/papaparse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+:root{
+  --bg:#131313;
+  --panel:#1c1c1c;
+  --panel-2:#242424;
+  --border:#3a3a3a;
+  --text:#c9c9c9;
+  --text-dim:#8c8c8c;
+  --accent:#e13e00;
+  --accent-dark:#a82f00;
+  --ok:#2fbf71;
+  --warn:#f2b134;
+  --danger:#ff5c5c;
+  --font-display:'Oswald',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+}
+.app{max-width:880px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ---------- topbar / signature ticker ---------- */
+.topbar{
+  background:linear-gradient(180deg,#1a1a1d,#141416);
+  border-bottom:1px solid var(--border);
+  border-top:4px solid var(--accent);
+  padding:14px 16px 12px;
+  position:sticky;top:0;z-index:20;
+}
+.topbar h1{
+  font-family:var(--font-display);
+  font-size:15px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--text-dim);
+  margin:0 0 10px;
+  display:flex;align-items:center;gap:8px;
+}
+.topbar h1 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);}
+.brand-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;}
+.brand-row .wordmark{
+  font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:.01em;
+  color:var(--text);
+}
+.brand-row .wordmark .swift-red{color:var(--accent);}
+.brand-row .cdrj-tag{
+  font-family:var(--font-mono);font-weight:700;font-size:12px;letter-spacing:.06em;
+  background:var(--accent);color:#fff;padding:4px 10px;border-radius:5px;
+}
+.brand-row .subtitle{
+  font-size:11px;color:var(--text-dim);letter-spacing:.03em;margin-top:1px;
+}
+
+.ticker{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:6px;
+  overflow:hidden;
+}
+.ticker .cell{background:var(--panel);padding:8px 6px;text-align:center;}
+.ticker .cell .val{font-family:var(--font-mono);font-weight:700;font-size:20px;line-height:1;color:var(--accent);text-shadow:0 0 10px rgba(245,166,35,.25);}
+.ticker .cell.ok .val{color:var(--ok);text-shadow:0 0 10px rgba(52,211,153,.25);}
+.ticker .cell.div .val{color:var(--warn);text-shadow:0 0 10px rgba(251,191,36,.25);}
+.ticker .cell.fora .val{color:var(--danger);text-shadow:0 0 10px rgba(248,113,113,.25);}
+.ticker .cell .lbl{font-family:var(--font-display);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-top:3px;}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:104px;z-index:19;}
+.tab-btn{
+  flex:1;padding:12px 4px;background:none;border:none;color:var(--text-dim);
+  font-family:var(--font-display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  cursor:pointer;border-bottom:3px solid transparent;transition:.15s;
+}
+.tab-btn .num{opacity:.6;margin-right:4px;}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+main{flex:1;padding:16px;padding-bottom:40px;}
+.panel{display:none;}
+.panel.active{display:block;animation:fade .2s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+h2{font-family:var(--font-display);font-size:19px;letter-spacing:.02em;margin:0 0 6px;color:var(--accent);}
+.sub{color:var(--text-dim);font-size:13.5px;margin:0 0 18px;line-height:1.5;}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:14px;}
+
+/* file drop */
+.dropzone{
+  border:2px dashed var(--border);border-radius:10px;padding:32px 16px;text-align:center;
+  cursor:pointer;transition:.15s;background:var(--panel-2);
+}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:#221c10;}
+.dropzone .icon{font-size:30px;margin-bottom:8px;}
+.dropzone .main-txt{font-weight:600;font-size:14.5px;}
+.dropzone .sub-txt{color:var(--text-dim);font-size:12.5px;margin-top:4px;}
+input[type=file]{display:none;}
+
+label{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;font-family:var(--font-display);}
+select,input[type=text],input[type=password],input[type=number]{
+  width:100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;border-radius:8px;font-family:var(--font-body);font-size:14px;
+}
+select:focus,input:focus{outline:none;border-color:var(--accent);}
+.map-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.map-grid .full{grid-column:1/-1;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+th{font-family:var(--font-display);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);}
+td.mono{font-family:var(--font-mono);}
+.preview-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:16px;}
+
+.btn{
+  font-family:var(--font-display);letter-spacing:.05em;text-transform:uppercase;font-size:13px;
+  padding:12px 20px;border-radius:8px;border:none;cursor:pointer;transition:.15s;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.btn-accent{background:var(--accent);color:#fff;}
+.btn-accent:hover{background:#e0132f;}
+.btn-ghost{background:var(--panel-2);color:var(--text);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--accent);}
+.btn-danger{background:transparent;color:var(--danger);border:1px solid #4a2a2a;}
+.btn-ghost.torch-on{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+
+/* scan tab */
+#reader{width:100%;border-radius:10px;overflow:hidden;background:#000;min-height:220px;border:1px solid var(--border);}
+.scan-status{text-align:center;padding:10px;font-family:var(--font-mono);font-size:13px;color:var(--text-dim);}
+.manual-row{display:flex;gap:8px;margin-top:14px;}
+.manual-row input{flex:1;}
+.last-scans{margin-top:16px;}
+.scan-item{
+  display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:8px;
+  background:var(--panel-2);margin-bottom:6px;border-left:3px solid var(--border);font-size:13px;
+}
+.scan-item.ok{border-left-color:var(--ok);}
+.scan-item.warn{border-left-color:var(--warn);}
+.scan-item.danger{border-left-color:var(--danger);}
+.scan-item .code{font-family:var(--font-mono);font-weight:700;}
+.scan-item .status{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-family:var(--font-display);}
+.scan-item.ok .status{color:var(--ok);}
+.scan-item.warn .status{color:var(--warn);}
+.scan-item.danger .status{color:var(--danger);}
+
+#flash-overlay{
+  position:fixed;inset:0;pointer-events:none;opacity:0;z-index:50;transition:opacity .12s;
+}
+#flash-overlay.on{opacity:.35;}
+
+/* results */
+.summary-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+@media(min-width:600px){.summary-cards{grid-template-columns:repeat(4,1fr);}}
+.summary-cards .card{padding:12px;margin-bottom:0;text-align:center;}
+.summary-cards .card .n{font-family:var(--font-mono);font-size:22px;font-weight:700;}
+.summary-cards .card .l{font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;font-family:var(--font-display);margin-top:2px;}
+
+.badge{padding:3px 9px;border-radius:20px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;font-family:var(--font-display);font-weight:600;}
+.badge.ok{background:rgba(52,211,153,.15);color:var(--ok);}
+.badge.pendente{background:rgba(251,191,36,.15);color:var(--warn);}
+.badge.excedente{background:rgba(248,113,113,.15);color:var(--danger);}
+.badge.em_andamento{background:rgba(242,177,52,.15);color:var(--warn);}
+.badge.concluida{background:rgba(47,191,113,.15);color:var(--ok);}
+.badge.cancelada{background:rgba(255,92,92,.15);color:var(--danger);}
+
+.hist-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;}
+.hist-card.current{border-color:var(--accent);}
+.hist-card .hist-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;}
+.hist-card .hist-title{font-family:var(--font-display);font-weight:600;font-size:15px;color:var(--text);}
+.hist-card .hist-date{font-size:11.5px;color:var(--text-dim);margin-top:2px;}
+.hist-card .hist-stats{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12.5px;color:var(--text-dim);margin:8px 0 10px;}
+.hist-card .hist-stats b{color:var(--text);}
+.hist-empty{text-align:center;padding:36px 16px;color:var(--text-dim);font-size:13.5px;}
+
+.filter-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--text-dim);}
+.filter-row input{width:auto;}
+
+.empty-state{text-align:center;padding:40px 16px;color:var(--text-dim);}
+.empty-state .icon{font-size:34px;margin-bottom:10px;}
+
+.step-num{font-family:var(--font-mono);color:var(--accent);}
+
+/* ---------- modal de quantidade ---------- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(6,8,10,.72);z-index:60;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.modal-overlay.show{display:flex;}
+@media(min-width:600px){.modal-overlay{align-items:center;}}
+.modal-box{
+  background:var(--panel);border:1px solid var(--border);border-top:3px solid var(--accent);
+  border-radius:14px 14px 0 0;width:100%;max-width:420px;padding:22px 20px 26px;
+  animation:slideup .18s ease;
+}
+@media(min-width:600px){.modal-box{border-radius:14px;}}
+@keyframes slideup{from{transform:translateY(24px);opacity:0;}to{transform:none;opacity:1;}}
+.modal-code{font-family:var(--font-mono);font-weight:700;font-size:22px;color:var(--text);}
+.modal-desc{color:var(--text-dim);font-size:13.5px;margin-top:2px;}
+.modal-info{color:var(--text-dim);font-size:12px;margin-top:8px;font-family:var(--font-mono);}
+.qty-control{display:flex;align-items:center;gap:10px;margin:16px 0 10px;}
+.qty-btn{
+  width:46px;height:46px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);
+  color:var(--text);font-size:22px;font-family:var(--font-display);cursor:pointer;flex-shrink:0;
+}
+.qty-btn:active{background:var(--accent);color:#fff;}
+#qm-qty{
+  flex:1;min-width:0;width:100%;box-sizing:border-box;text-align:center;
+  font-family:var(--font-mono);font-size:26px;font-weight:700;
+  padding:8px;border:1px solid var(--border);border-radius:10px;
+  background:var(--panel-2);color:var(--text);-moz-appearance:textfield;
+}
+#qm-qty::-webkit-outer-spin-button,#qm-qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.qty-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
+.qty-quick-btn{
+  padding:9px 0;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);
+  color:var(--text-dim);font-family:var(--font-mono);font-size:14px;cursor:pointer;
+}
+.qty-quick-btn:active,.qty-quick-btn.picked{border-color:var(--accent);color:var(--accent);}
+</style>
+</head>
+<body>
+
+<div id="flash-overlay"></div>
+
+<div class="modal-overlay" id="qty-modal">
+  <div class="modal-box">
+    <div class="modal-code" id="qm-code"></div>
+    <div class="modal-desc" id="qm-desc"></div>
+    <div class="modal-info" id="qm-info"></div>
+    <label style="margin-top:16px;">Quantidade lida</label>
+    <div class="qty-control">
+      <button class="qty-btn" id="qm-minus" type="button">−</button>
+      <input type="number" id="qm-qty" value="1" min="1" inputmode="numeric">
+      <button class="qty-btn" id="qm-plus" type="button">+</button>
+    </div>
+    <div class="qty-quick">
+      <button class="qty-quick-btn" data-qty="1" type="button">1</button>
+      <button class="qty-quick-btn" data-qty="5" type="button">5</button>
+      <button class="qty-quick-btn" data-qty="10" type="button">10</button>
+      <button class="qty-quick-btn" data-qty="20" type="button">20</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-accent" id="qm-confirm" type="button">Confirmar</button>
+      <button class="btn btn-ghost" id="qm-cancel" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pwd-modal">
+  <div class="modal-box">
+    <div class="modal-code" style="color:var(--accent);font-family:var(--font-display);font-size:20px;">🔒 Área restrita</div>
+    <div class="modal-desc">Esta aba mostra os totais do pedido importado. Digite a senha para continuar.</div>
+    <div style="margin-top:16px;">
+      <input type="password" id="pwd-input" placeholder="Senha" autocomplete="off">
+    </div>
+    <div id="pwd-error" style="color:var(--danger);font-size:12px;margin-top:8px;display:none;">Senha incorreta.</div>
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-accent" id="pwd-confirm" type="button">Entrar</button>
+      <button class="btn btn-ghost" id="pwd-cancel" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand-row">
+      <div>
+        <div class="wordmark"><span class="swift-red">swift</span></div>
+        <div class="subtitle">Conferência de Carga</div>
+      </div>
+      <div class="cdrj-tag">CDRJ</div>
+    </div>
+    <div class="ticker">
+      <div class="cell"><div class="val" id="tk-esperado">0</div><div class="lbl">Esperado</div></div>
+      <div class="cell ok"><div class="val" id="tk-conferido">0</div><div class="lbl">Conferido</div></div>
+      <div class="cell div"><div class="val" id="tk-divergencia">0</div><div class="lbl">Divergência</div></div>
+      <div class="cell fora"><div class="val" id="tk-fora">0</div><div class="lbl">Fora da base</div></div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="import"><span class="num">01</span>Importar</button>
+    <button class="tab-btn" data-tab="scan" disabled><span class="num">02</span>Escanear</button>
+    <button class="tab-btn" data-tab="results" disabled><span class="num">03</span>Conferir 🔒</button>
+    <button class="tab-btn" data-tab="history"><span class="num">04</span>Histórico 🔒</button>
+  </nav>
+
+  <main>
+
+    <!-- ================= TAB 1: IMPORT ================= -->
+    <section class="panel active" id="tab-import">
+      <h2>Importar base</h2>
+      <p class="sub">Envie uma planilha Excel (.xlsx) ou CSV com os códigos que devem ser conferidos. O site tenta identificar sozinho as colunas de código, descrição e quantidade — você confirma antes de começar.</p>
+
+      <div class="dropzone" id="dropzone">
+        <div class="icon">📄</div>
+        <div class="main-txt">Toque para escolher o arquivo</div>
+        <div class="sub-txt">.xlsx, .xls ou .csv</div>
+        <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+      </div>
+
+      <div id="import-error" class="sub" style="color:var(--danger);display:none;margin-top:10px;"></div>
+
+      <div style="margin-top:14px;text-align:center;">
+        <button class="btn btn-ghost" id="btn-resume-session" type="button">📂 Retomar sessão salva (.json)</button>
+        <input type="file" id="session-input" accept=".json" style="display:none;">
+      </div>
+
+      <div id="mapping-block" style="display:none;margin-top:18px;">
+        <div class="card">
+          <label>Coluna do código (obrigatório)</label>
+          <select id="col-code"></select>
+          <div style="height:12px;"></div>
+          <label>Coluna da descrição (opcional)</label>
+          <select id="col-desc"></select>
+          <div style="height:12px;"></div>
+          <label>Coluna de quantidade de embalagens (opcional — só informativo)</label>
+          <select id="col-qty"></select>
+          <div class="sub" style="margin:8px 0 0;">Cada linha da planilha é sempre <b>1 embalagem (caixa)</b> a conferir — esse valor não define quantas conferências serão feitas, fica só como referência (peso, quantidade de itens etc).</div>
+          <div style="height:12px;"></div>
+          <label>Coluna da remessa (opcional)</label>
+          <select id="col-remessa"></select>
+          <div class="sub" style="margin:8px 0 0;">Se um mesmo código aparecer em mais de uma remessa, você recebe um aviso ao confirmar.</div>
+          <div style="height:12px;"></div>
+          <label>Identificador da conferência (opcional)</label>
+          <input type="text" id="conf-identificador" placeholder="Ex: Remessa 4521, Pedido 88…">
+          <div class="sub" style="margin:8px 0 0;">Se deixar em branco, um identificador é gerado automaticamente (pela remessa ou pela data/hora).</div>
+        </div>
+
+        <div class="preview-wrap">
+          <table>
+            <thead><tr id="preview-head"></tr></thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-accent" id="btn-confirm-import">Confirmar e iniciar conferência</button>
+          <button class="btn btn-ghost" id="btn-cancel-import">Escolher outro arquivo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: SCAN ================= -->
+    <section class="panel" id="tab-scan">
+      <h2>Escanear</h2>
+      <p class="sub">Aponte a câmera para o código de barras ou QR code. Cada leitura é comparada com a quantidade esperada da base.</p>
+
+      <div id="dup-warning-scan" style="display:none;"></div>
+
+      <div id="reader"></div>
+      <div class="scan-status" id="scan-status">Toque em "Ligar câmera" para começar</div>
+
+      <div class="btn-row">
+        <button class="btn btn-accent" id="btn-start-scan">Ligar câmera</button>
+        <button class="btn btn-ghost" id="btn-stop-scan" style="display:none;">Desligar câmera</button>
+        <button class="btn btn-ghost" id="btn-torch" style="display:none;">🔦 Lanterna</button>
+      </div>
+
+      <div class="manual-row">
+        <input type="text" id="manual-code" placeholder="Digitar código manualmente…">
+        <button class="btn btn-ghost" id="btn-manual-add">Adicionar</button>
+      </div>
+
+      <div class="last-scans">
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn btn-ghost" id="btn-undo" disabled>↩ Desfazer última leitura</button>
+        </div>
+        <div id="last-scans-list"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: RESULTS ================= -->
+    <section class="panel" id="tab-results">
+      <h2>Painel de conferência</h2>
+      <p class="sub">Situação item a item da base importada.</p>
+
+      <div id="dup-warning-results" style="display:none;"></div>
+
+      <div class="summary-cards">
+        <div class="card"><div class="n" id="sc-total" style="color:var(--text)">0</div><div class="l">Itens na base</div></div>
+        <div class="card"><div class="n" id="sc-ok" style="color:var(--ok)">0</div><div class="l">Completos</div></div>
+        <div class="card"><div class="n" id="sc-pend" style="color:var(--warn)">0</div><div class="l">Faltando</div></div>
+        <div class="card"><div class="n" id="sc-exc" style="color:var(--danger)">0</div><div class="l">Excedente</div></div>
+      </div>
+
+      <div class="filter-row">
+        <input type="checkbox" id="filter-div"> <label for="filter-div" style="margin:0;text-transform:none;font-family:var(--font-body);color:var(--text);cursor:pointer;">Mostrar apenas divergências</label>
+      </div>
+
+      <div class="preview-wrap">
+        <table>
+          <thead><tr><th>Código</th><th>Descrição</th><th>Esperado</th><th>Conferido</th><th>Qtd. embalagem</th><th>Status</th></tr></thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-accent" id="btn-finish-conf">🏁 Finalizar conferência</button>
+        <button class="btn btn-ghost" id="btn-export">Exportar relatório (CSV)</button>
+        <button class="btn btn-ghost" id="btn-share-whatsapp">📲 Compartilhar no WhatsApp</button>
+        <button class="btn btn-ghost" id="btn-save-session">💾 Salvar sessão</button>
+        <button class="btn btn-ghost" id="btn-reset-conf">Zerar conferência</button>
+        <button class="btn btn-danger" id="btn-cancel-conf">Cancelar conferência</button>
+        <button class="btn btn-danger" id="btn-new-base">Importar nova base</button>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: HISTÓRICO ================= -->
+    <section class="panel" id="tab-history">
+      <h2>Histórico de conferências</h2>
+      <p class="sub">Conferências finalizadas, canceladas ou concluídas automaticamente ficam registadas aqui, neste aparelho.</p>
+
+      <div id="history-current"></div>
+      <div id="history-list"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* =========================================================
+   ESTADO
+   ========================================================= */
+let rawRows = [];          // linhas cruas do arquivo importado
+let headers = [];          // cabeçalhos detectados
+let base = new Map();      // codigo -> {descricao, esperado, conferido}
+let foraDaBase = [];        // lista de {codigo, hora} lidos e não encontrados na base
+let lastScanLog = [];       // últimos eventos de leitura (para a lista "últimos escaneados")
+let scanHistory = [];       // pilha de leituras confirmadas, para permitir desfazer
+let duplicateCodes = [];    // códigos que aparecem em mais de uma remessa na base importada
+let allRemessas = [];        // todas as remessas distintas da base importada (para gerar identificador)
+let identificador = '';      // identificador da conferência atual
+let autoArchived = false;    // evita duplicar no histórico quando a conferência bate 100% mais de uma vez
+let html5QrCode = null;
+let scanCooldown = { code:null, time:0 };
+let pendingScan = null; // { code, item, fromCamera } aguardando confirmação de quantidade
+let torchOn = false;
+
+/* =========================================================
+   PERSISTÊNCIA (localStorage)
+   ========================================================= */
+const LS_CURRENT = 'cdrj_conferencia_atual_v1';
+const LS_HISTORY = 'cdrj_conferencia_historico_v1';
+
+function lsGet(key){
+  try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function lsSet(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch(e){ return false; } // ex: modo anônimo, storage cheio — a conferência continua funcionando só na memória
+}
+function lsRemove(key){
+  try{ localStorage.removeItem(key); }catch(e){}
+}
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function persistCurrent(){
+  if(base.size === 0){ lsRemove(LS_CURRENT); return; }
+  lsSet(LS_CURRENT, {
+    identificador, base: Array.from(base.entries()), foraDaBase, duplicateCodes,
+    savedAt: new Date().toISOString()
+  });
+}
+
+function computeIdentificador(){
+  if(allRemessas.length === 1) return 'Remessa ' + allRemessas[0];
+  if(allRemessas.length > 1) return allRemessas.length + ' remessas (' + allRemessas.slice(0,3).join(', ') + (allRemessas.length>3?'…':'') + ')';
+  return 'Conferência ' + new Date().toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+
+function buildSnapshot(status){
+  return {
+    id: uid(),
+    identificador: identificador || computeIdentificador(),
+    status, // 'concluida' | 'cancelada'
+    savedAt: new Date().toISOString(),
+    base: Array.from(base.entries()),
+    foraDaBase, duplicateCodes,
+    totals: computeTotals()
+  };
+}
+function pushHistory(entry){
+  let hist = lsGet(LS_HISTORY) || [];
+  hist.unshift(entry);
+  if(hist.length > 300) hist = hist.slice(0, 300); // limite de segurança, não deve ser atingido no uso normal
+  lsSet(LS_HISTORY, hist);
+}
+function checkAutoComplete(){
+  const t = computeTotals();
+  if(t.total > 0 && t.pend === 0 && t.exc === 0 && !autoArchived){
+    autoArchived = true;
+    pushHistory(buildSnapshot('concluida'));
+    document.getElementById('scan-status').textContent = '🎉 Conferência concluída — tudo bateu! Registrada no histórico.';
+  }
+}
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+function normalize(s){
+  return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+function normalizeCode(s){
+  return String(s ?? '').trim();
+}
+const CODE_CANDIDATES = ['rg','codigo','code','sku','ean','barcode','codbarras','codigodebarras','cod'];
+const DESC_CANDIDATES = ['descricao','description','produto','item','nome','desc'];
+const QTY_CANDIDATES  = ['quantidade','quantidadeesperada','qtd','qtde','qtyesperada','expected','qty','quantity'];
+const REMESSA_CANDIDATES = ['remessa','numeroremessa','embarque','carga','nrremessa'];
+
+/* =========================================================
+   LEITURA DE ETIQUETA SECUNDÁRIA (GS1-128 / DUN14)
+   Camada extra de identificação: só entra em ação quando o
+   código lido NÃO bate direto com nenhum RG da base. Nunca
+   assume uma regra fixa — só aceita um resultado quando ele
+   bate com EXATAMENTE UM código já confirmado na base importada.
+   ========================================================= */
+
+// AIs (Application Identifiers) GS1 de tamanho fixo mais comuns em etiqueta logística.
+// Tabela extensível: para suportar um novo AI no futuro, basta adicionar uma linha aqui.
+const GS1_FIXED_AI = { '00':18, '01':14, '02':14, '11':6, '12':6, '13':6, '15':6, '16':6, '17':6, '20':2 };
+const GS1_VARIABLE_AI = ['10','21','22','30','37']; // lote, série, cpv, contagem — consumidos até separador ou fim da string
+function isMeasurementAI(ai4){ return /^3[0-6]\d\d$/.test(ai4); } // família 310x–369x: AI de 4 dígitos + valor de 6 dígitos (peso, volume etc)
+
+function parseGS1_128(raw){
+  const GS = String.fromCharCode(29); // separador padrão GS1 entre campos variáveis
+  const result = {};
+  let i = 0;
+  while(i < raw.length){
+    const ai4 = raw.substr(i,4);
+    if(/^\d{4}$/.test(ai4) && isMeasurementAI(ai4)){
+      const val = raw.substr(i+4,6);
+      if(/^\d{6}$/.test(val)){ result[ai4] = val; i += 10; continue; }
+    }
+    const ai2 = raw.substr(i,2);
+    if(GS1_FIXED_AI[ai2] !== undefined){
+      result[ai2] = raw.substr(i+2, GS1_FIXED_AI[ai2]);
+      i += 2 + GS1_FIXED_AI[ai2];
+      continue;
+    }
+    if(GS1_VARIABLE_AI.includes(ai2)){
+      let end = raw.indexOf(GS, i+2);
+      if(end === -1) end = raw.length;
+      result[ai2] = raw.substring(i+2, end);
+      i = end + (raw[end] === GS ? 1 : 0);
+      continue;
+    }
+    break; // trecho não reconhecido — para o parse aqui em vez de arriscar interpretação errada
+  }
+  return result;
+}
+
+function candidatesByLength(str, knownLengths){
+  const out = new Set();
+  knownLengths.forEach(L=>{
+    if(str.length > L){ out.add(str.slice(-L)); out.add(str.slice(0, L)); }
+  });
+  return Array.from(out);
+}
+
+// Tenta resolver um código lido para um RG já presente na base.
+// Retorna { code, matchType, raw, gtin14? } — matchType: 'direto' | 'gs1' | 'aproximado' | 'nao_encontrado'
+function resolveScannedCode(rawInput){
+  const raw = normalizeCode(rawInput);
+  if(base.has(raw)) return { code: raw, matchType: 'direto', raw };
+  if(base.size === 0) return { code: raw, matchType: 'nao_encontrado', raw };
+
+  const knownLengths = Array.from(new Set(Array.from(base.keys()).map(k=>k.length)));
+
+  // Camada 1: reconhece a etiqueta como GS1-128 e usa o GTIN-14 (AI 01) — o campo padrão de identificação do produto
+  const parsed = parseGS1_128(raw);
+  if(parsed['01'] && /^\d{14}$/.test(parsed['01'])){
+    const gtin14 = parsed['01'];
+    const matches = new Set(candidatesByLength(gtin14, knownLengths).filter(c=>base.has(c)));
+    if(matches.size === 1) return { code: Array.from(matches)[0], matchType: 'gs1', raw, gtin14 };
+  }
+
+  // Camada 2: fallback genérico — tenta pedaços do código bruto, caso não seja GS1-128 "de livro-texto"
+  const matches2 = new Set(candidatesByLength(raw, knownLengths).filter(c=>base.has(c)));
+  if(matches2.size === 1) return { code: Array.from(matches2)[0], matchType: 'aproximado', raw };
+
+  return { code: raw, matchType: 'nao_encontrado', raw };
+}
+
+function guessColumn(cols, candidates){
+  for(const c of cols){ if(candidates.includes(normalize(c))) return c; }
+  for(const c of cols){ if(candidates.some(cand=>normalize(c).includes(cand))) return c; }
+  return null;
+}
+
+function beep(freq, dur, type){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    osc.connect(gain); gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur/1000);
+    osc.start(); osc.stop(ctx.currentTime + dur/1000);
+  }catch(e){}
+}
+function feedback(kind){
+  const overlay = document.getElementById('flash-overlay');
+  const colors = { ok:'#34d399', warn:'#fbbf24', danger:'#f87171' };
+  overlay.style.background = colors[kind] || colors.ok;
+  overlay.classList.add('on');
+  setTimeout(()=>overlay.classList.remove('on'), 160);
+  if(kind==='ok'){ beep(1046,110,'sine'); if(navigator.vibrate) navigator.vibrate(60); }
+  else if(kind==='warn'){ beep(660,140,'triangle'); if(navigator.vibrate) navigator.vibrate([50,40,50]); }
+  else { beep(220,220,'square'); if(navigator.vibrate) navigator.vibrate([100,60,100]); }
+}
+
+/* =========================================================
+   TABS
+   ========================================================= */
+const RESULTS_PASSWORD = '21092000';
+const LOCKED_TABS = ['results', 'history'];
+let unlocked = false;
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.disabled) return;
+    if(LOCKED_TABS.includes(btn.dataset.tab) && !unlocked){ openPasswordModal(btn.dataset.tab); return; }
+    activateTab(btn);
+  });
+});
+function activateTab(btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  if(btn.dataset.tab !== 'scan' && html5QrCode){ stopScanner(); }
+  if(btn.dataset.tab === 'results'){ renderResults(); }
+  if(btn.dataset.tab === 'history'){ renderHistoryTab(); }
+}
+function goToTab(name){
+  const btn = document.querySelector('.tab-btn[data-tab="'+name+'"]');
+  if(LOCKED_TABS.includes(name) && !unlocked){ openPasswordModal(name); return; }
+  activateTab(btn);
+}
+function enableTabs(){
+  document.querySelectorAll('.tab-btn')[1].disabled = false;
+  document.querySelectorAll('.tab-btn')[2].disabled = false;
+}
+
+let pwdTargetTab = 'results';
+function openPasswordModal(targetTab){
+  pwdTargetTab = targetTab || 'results';
+  document.getElementById('pwd-error').style.display = 'none';
+  document.getElementById('pwd-input').value = '';
+  document.getElementById('pwd-modal').classList.add('show');
+  setTimeout(()=>document.getElementById('pwd-input').focus(), 50);
+}
+function closePasswordModal(){
+  document.getElementById('pwd-modal').classList.remove('show');
+}
+function checkPassword(){
+  const val = document.getElementById('pwd-input').value;
+  if(val === RESULTS_PASSWORD){
+    unlocked = true;
+    closePasswordModal();
+    updateTicker();
+    activateTab(document.querySelector('.tab-btn[data-tab="'+pwdTargetTab+'"]'));
+  } else {
+    document.getElementById('pwd-error').style.display = 'block';
+  }
+}
+document.getElementById('pwd-confirm').addEventListener('click', checkPassword);
+document.getElementById('pwd-cancel').addEventListener('click', closePasswordModal);
+document.getElementById('pwd-input').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ checkPassword(); }
+});
+
+function renderDupWarning(){
+  const targets = ['dup-warning-scan','dup-warning-results'];
+  if(!duplicateCodes.length){
+    targets.forEach(id=>{ const el=document.getElementById(id); el.style.display='none'; el.innerHTML=''; });
+    return;
+  }
+  const items = duplicateCodes.slice(0,8).map(d=>
+    '<li><span class="mono" style="font-family:var(--font-mono)">'+d.code+'</span> — remessas: '+d.remessas.join(', ')+'</li>'
+  ).join('');
+  const more = duplicateCodes.length > 8 ? '<div class="sub" style="margin-top:4px;">+ '+(duplicateCodes.length-8)+' outro(s) código(s) também duplicado(s)</div>' : '';
+  const html =
+    '<div class="card" style="border-color:var(--warn);background:#241f10;margin-bottom:14px;">'+
+      '<div style="font-family:var(--font-display);color:var(--warn);letter-spacing:.04em;font-size:12.5px;text-transform:uppercase;margin-bottom:6px;">⚠ '+duplicateCodes.length+' código(s) aparecem em mais de uma remessa</div>'+
+      '<ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text-dim);line-height:1.6;">'+items+'</ul>'+
+      more+
+      '<div class="sub" style="margin-top:6px;">As quantidades desses códigos foram somadas entre as remessas — confira se isso está correto antes de bipar.</div>'+
+    '</div>';
+  targets.forEach(id=>{ const el=document.getElementById(id); el.innerHTML=html; el.style.display='block'; });
+}
+
+/* =========================================================
+   IMPORTAÇÃO
+   ========================================================= */
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+dropzone.addEventListener('click', ()=>fileInput.click());
+['dragover','dragenter'].forEach(ev=>dropzone.addEventListener(ev, e=>{e.preventDefault();dropzone.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>dropzone.addEventListener(ev, e=>{e.preventDefault();dropzone.classList.remove('drag');}));
+dropzone.addEventListener('drop', e=>{
+  if(e.dataTransfer.files.length){ handleFile(e.dataTransfer.files[0]); }
+});
+fileInput.addEventListener('change', e=>{
+  if(e.target.files.length){ handleFile(e.target.files[0]); }
+});
+
+function showImportError(msg){
+  const el = document.getElementById('import-error');
+  el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+}
+
+function handleFile(file){
+  showImportError('');
+  const name = file.name.toLowerCase();
+  if(name.endsWith('.csv')){
+    Papa.parse(file, {
+      header:true, skipEmptyLines:true,
+      complete: res=>{
+        if(!res.data.length){ showImportError('Não consegui ler linhas nesse CSV.'); return; }
+        onRowsParsed(res.data);
+      },
+      error: err=> showImportError('Erro ao ler o CSV: '+err.message)
+    });
+  } else if(name.endsWith('.xlsx') || name.endsWith('.xls')){
+    const reader = new FileReader();
+    reader.onload = e=>{
+      try{
+        const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(ws, {defval:''});
+        if(!json.length){ showImportError('Não consegui ler linhas nessa planilha.'); return; }
+        onRowsParsed(json);
+      }catch(err){ showImportError('Erro ao ler o Excel: '+err.message); }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    showImportError('Formato não suportado. Envie um arquivo .xlsx, .xls ou .csv.');
+  }
+}
+
+function onRowsParsed(rows){
+  rawRows = rows;
+  headers = Object.keys(rows[0]);
+
+  const selCode = document.getElementById('col-code');
+  const selDesc = document.getElementById('col-desc');
+  const selQty  = document.getElementById('col-qty');
+  const selRemessa = document.getElementById('col-remessa');
+  [selCode, selDesc, selQty, selRemessa].forEach(s=>s.innerHTML='');
+
+  headers.forEach(h=>{
+    selCode.appendChild(new Option(h,h));
+    selDesc.appendChild(new Option(h,h));
+    selQty.appendChild(new Option(h,h));
+    selRemessa.appendChild(new Option(h,h));
+  });
+  selDesc.appendChild(new Option('— nenhuma —',''));
+  selQty.appendChild(new Option('— nenhuma —',''));
+  selRemessa.appendChild(new Option('— nenhuma —',''));
+
+  const gCode = guessColumn(headers, CODE_CANDIDATES) || headers[0];
+  const gDesc = guessColumn(headers, DESC_CANDIDATES) || '';
+  const gQty  = guessColumn(headers, QTY_CANDIDATES) || '';
+  const gRemessa = guessColumn(headers, REMESSA_CANDIDATES) || '';
+  selCode.value = gCode;
+  selDesc.value = gDesc;
+  selQty.value = gQty;
+  selRemessa.value = gRemessa;
+
+  // preview (primeiras 5 linhas)
+  const head = document.getElementById('preview-head');
+  const body = document.getElementById('preview-body');
+  head.innerHTML = headers.map(h=>'<th>'+h+'</th>').join('');
+  body.innerHTML = rows.slice(0,5).map(r=>
+    '<tr>'+headers.map(h=>'<td>'+(r[h]??'')+'</td>').join('')+'</tr>'
+  ).join('');
+
+  document.getElementById('mapping-block').style.display = 'block';
+}
+
+document.getElementById('btn-cancel-import').addEventListener('click', ()=>{
+  fileInput.value = '';
+  document.getElementById('mapping-block').style.display = 'none';
+});
+
+document.getElementById('btn-confirm-import').addEventListener('click', ()=>{
+  const codeCol = document.getElementById('col-code').value;
+  const descCol = document.getElementById('col-desc').value;
+  const qtyCol  = document.getElementById('col-qty').value;
+  const remessaCol = document.getElementById('col-remessa').value;
+
+  if(!codeCol){ showImportError('Selecione a coluna do código.'); return; }
+
+  base = new Map();
+  const remessasPorCodigo = new Map(); // codigo -> Set(remessas), só usado se remessaCol estiver selecionada
+  rawRows.forEach(row=>{
+    const code = normalizeCode(row[codeCol]);
+    if(!code) return;
+    const desc = descCol ? String(row[descCol] ?? '') : '';
+
+    if(!base.has(code)){
+      base.set(code, { descricao: desc, esperado: 0, conferido: 0, embalagens: [] });
+    }
+    const item = base.get(code);
+    item.esperado += 1; // regra: cada linha da planilha = 1 embalagem (caixa) a conferir
+    if(!item.descricao && desc) item.descricao = desc;
+    if(qtyCol){
+      const rawQty = row[qtyCol];
+      if(rawQty !== undefined && rawQty !== '') item.embalagens.push(String(rawQty));
+    }
+
+    if(remessaCol){
+      const remessa = normalizeCode(row[remessaCol]);
+      if(remessa){
+        if(!remessasPorCodigo.has(code)) remessasPorCodigo.set(code, new Set());
+        remessasPorCodigo.get(code).add(remessa);
+      }
+    }
+  });
+
+  if(base.size === 0){ showImportError('Nenhum código válido encontrado com essa coluna.'); return; }
+
+  duplicateCodes = [];
+  allRemessas = [];
+  if(remessaCol){
+    const allSet = new Set();
+    remessasPorCodigo.forEach((set, code)=>{
+      if(set.size > 1) duplicateCodes.push({ code, remessas: Array.from(set) });
+      set.forEach(r=>allSet.add(r));
+    });
+    allRemessas = Array.from(allSet);
+  }
+
+  const identInput = document.getElementById('conf-identificador').value.trim();
+  identificador = identInput || computeIdentificador();
+  autoArchived = false;
+
+  foraDaBase = [];
+  lastScanLog = [];
+  scanHistory = [];
+  document.getElementById('last-scans-list').innerHTML = '';
+  enableTabs();
+  updateTicker();
+  renderDupWarning();
+  persistCurrent();
+  goToTab('scan');
+});
+
+/* =========================================================
+   ESCANEAMENTO
+   ========================================================= */
+function onCodeDetected(rawCode, fromCamera){
+  const resolved = resolveScannedCode(rawCode);
+  if(!resolved.code) return;
+
+  const now = Date.now();
+  if(resolved.code === scanCooldown.code && (now - scanCooldown.time) < 900) return; // evita reabrir o modal duas vezes pro mesmo código
+  scanCooldown = { code: resolved.code, time: now };
+
+  if(fromCamera && html5QrCode){ try{ html5QrCode.pause(true); }catch(e){} }
+  openQtyModal(resolved, fromCamera);
+}
+
+function openQtyModal(resolved, fromCamera){
+  const code = resolved.code;
+  const item = base.get(code);
+  pendingScan = { code, item, fromCamera, matchType: resolved.matchType };
+
+  document.getElementById('qm-code').textContent = code;
+  document.getElementById('qm-desc').textContent = item ? (item.descricao || '(sem descrição)') : 'Código não encontrado na base';
+
+  let infoLines = [];
+  if(item) infoLines.push('Esperado: ' + item.esperado + '  ·  Já conferido: ' + item.conferido);
+  if(resolved.matchType === 'gs1') infoLines.push('🔗 Identificado via etiqueta GS1-128 (lido: ' + resolved.raw + ')');
+  else if(resolved.matchType === 'aproximado') infoLines.push('🔗 Identificado por aproximação de código (lido: ' + resolved.raw + ')');
+  document.getElementById('qm-info').textContent = infoLines.join('  ·  ');
+
+  const qtyInput = document.getElementById('qm-qty');
+  qtyInput.value = 1;
+  document.querySelectorAll('.qty-quick-btn').forEach(b=>b.classList.toggle('picked', b.dataset.qty === '1'));
+
+  document.getElementById('qty-modal').classList.add('show');
+  setTimeout(()=>{ qtyInput.focus(); qtyInput.select(); }, 50);
+}
+
+function closeQtyModal(){
+  document.getElementById('qty-modal').classList.remove('show');
+  if(pendingScan && pendingScan.fromCamera && html5QrCode){
+    try{ html5QrCode.resume(); }catch(e){}
+  }
+  pendingScan = null;
+}
+
+function confirmQtyModal(){
+  if(!pendingScan) return;
+  const qty = Math.max(1, parseInt(document.getElementById('qm-qty').value, 10) || 1);
+  registerScan(pendingScan.code, qty, pendingScan.matchType);
+  closeQtyModal();
+}
+
+function registerScan(code, qty, matchType){
+  let kind, statusLabel, item = base.get(code);
+  const wasForaDaBase = !item;
+  if(!item){
+    let entry = foraDaBase.find(f=>f.codigo === code);
+    if(entry) entry.qty += qty; else foraDaBase.push({ codigo: code, qty, hora: new Date() });
+    kind = 'danger';
+    statusLabel = 'Fora da base (+' + qty + ')';
+  } else {
+    item.conferido += qty;
+    if(item.conferido > item.esperado){ kind = 'danger'; statusLabel = 'Excedente (+' + qty + ')'; }
+    else if(item.conferido === item.esperado){ kind = 'ok'; statusLabel = 'Completo (+' + qty + ')'; }
+    else { kind = 'warn'; statusLabel = 'Faltando ' + (item.esperado - item.conferido) + ' (+' + qty + ')'; }
+  }
+  if(matchType === 'gs1' || matchType === 'aproximado'){ statusLabel += ' 🔗'; }
+  scanHistory.push({ code, qty, wasForaDaBase });
+  feedback(kind);
+  logScan(code, statusLabel, kind, item);
+  updateTicker();
+  updateUndoButton();
+  persistCurrent();
+  checkAutoComplete();
+}
+
+function updateUndoButton(){
+  document.getElementById('btn-undo').disabled = scanHistory.length === 0;
+}
+
+function undoLastScan(){
+  const last = scanHistory.pop();
+  if(!last) return;
+  if(last.wasForaDaBase){
+    const entry = foraDaBase.find(f=>f.codigo === last.code);
+    if(entry){
+      entry.qty -= last.qty;
+      if(entry.qty <= 0) foraDaBase = foraDaBase.filter(f=>f !== entry);
+    }
+  } else {
+    const item = base.get(last.code);
+    if(item) item.conferido = Math.max(0, item.conferido - last.qty);
+  }
+  lastScanLog.shift();
+  renderLastScans();
+  updateTicker();
+  updateUndoButton();
+  persistCurrent();
+  document.getElementById('scan-status').textContent = 'Desfeito: ' + last.code + ' (−' + last.qty + ')';
+}
+document.getElementById('btn-undo').addEventListener('click', undoLastScan);
+
+document.getElementById('qm-minus').addEventListener('click', ()=>{
+  const inp = document.getElementById('qm-qty');
+  inp.value = Math.max(1, (parseInt(inp.value,10)||1) - 1);
+});
+document.getElementById('qm-plus').addEventListener('click', ()=>{
+  const inp = document.getElementById('qm-qty');
+  inp.value = (parseInt(inp.value,10)||1) + 1;
+});
+document.querySelectorAll('.qty-quick-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.getElementById('qm-qty').value = btn.dataset.qty;
+    document.querySelectorAll('.qty-quick-btn').forEach(b=>b.classList.toggle('picked', b===btn));
+  });
+});
+document.getElementById('qm-confirm').addEventListener('click', confirmQtyModal);
+document.getElementById('qm-cancel').addEventListener('click', closeQtyModal);
+document.getElementById('qm-qty').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ confirmQtyModal(); }
+});
+
+function logScan(code, statusLabel, kind, item){
+  lastScanLog.unshift({ code, statusLabel, kind, desc: item ? item.descricao : '' });
+  lastScanLog = lastScanLog.slice(0, 12);
+  renderLastScans();
+}
+function renderLastScans(){
+  const wrap = document.getElementById('last-scans-list');
+  wrap.innerHTML = lastScanLog.map(s=>
+    '<div class="scan-item '+s.kind+'">'+
+      '<div><span class="code">'+s.code+'</span>'+(s.desc?' — '+s.desc:'')+'</div>'+
+      '<div class="status">'+s.statusLabel+'</div>'+
+    '</div>'
+  ).join('');
+}
+
+function startScanner(){
+  document.getElementById('reader').innerHTML = '';
+  html5QrCode = new Html5Qrcode('reader', {
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.QR_CODE,
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODABAR,
+      Html5QrcodeSupportedFormats.ITF
+    ],
+    verbose:false
+  });
+  document.getElementById('scan-status').textContent = 'Iniciando câmera…';
+
+  html5QrCode.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 260, height: 170 } },
+    (decodedText)=> onCodeDetected(decodedText, true),
+    ()=>{} // erros de frame sem leitura — ignorar, é o comportamento normal
+  ).then(()=>{
+    document.getElementById('scan-status').textContent = 'Câmera ativa — aponte para o código';
+    document.getElementById('btn-start-scan').style.display = 'none';
+    document.getElementById('btn-stop-scan').style.display = 'inline-flex';
+
+    const torchBtn = document.getElementById('btn-torch');
+    try{
+      const caps = html5QrCode.getRunningTrackCapabilities();
+      if(caps && caps.torch){ torchBtn.style.display = 'inline-flex'; }
+      else { torchBtn.style.display = 'none'; }
+    }catch(e){ torchBtn.style.display = 'none'; }
+  }).catch(err=>{
+    document.getElementById('scan-status').textContent = 'Não consegui acessar a câmera. Verifique a permissão do navegador (precisa ser em HTTPS).';
+  });
+}
+function stopScanner(){
+  if(!html5QrCode) return;
+  html5QrCode.stop().then(()=>{
+    html5QrCode.clear();
+    html5QrCode = null;
+    torchOn = false;
+    document.getElementById('scan-status').textContent = 'Câmera desligada';
+    document.getElementById('btn-start-scan').style.display = 'inline-flex';
+    document.getElementById('btn-stop-scan').style.display = 'none';
+    document.getElementById('btn-torch').style.display = 'none';
+    document.getElementById('btn-torch').classList.remove('torch-on');
+  }).catch(()=>{ html5QrCode = null; });
+}
+function toggleTorch(){
+  if(!html5QrCode) return;
+  torchOn = !torchOn;
+  html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] }).then(()=>{
+    document.getElementById('btn-torch').classList.toggle('torch-on', torchOn);
+  }).catch(()=>{
+    torchOn = !torchOn; // reverte se o navegador recusar
+  });
+}
+document.getElementById('btn-start-scan').addEventListener('click', startScanner);
+document.getElementById('btn-stop-scan').addEventListener('click', stopScanner);
+document.getElementById('btn-torch').addEventListener('click', toggleTorch);
+
+document.getElementById('btn-manual-add').addEventListener('click', ()=>{
+  const input = document.getElementById('manual-code');
+  if(input.value.trim()){ onCodeDetected(input.value, false); input.value=''; input.focus(); }
+});
+document.getElementById('manual-code').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ document.getElementById('btn-manual-add').click(); }
+});
+
+/* =========================================================
+   TICKER / PAINEL
+   ========================================================= */
+function computeTotals(){
+  let esperado=0, conferido=0, ok=0, pend=0, exc=0;
+  base.forEach(item=>{
+    esperado += item.esperado;
+    conferido += item.conferido;
+    if(item.conferido === item.esperado) ok++;
+    else if(item.conferido < item.esperado) pend++;
+    else exc++;
+  });
+  const fora = foraDaBase.reduce((s,f)=>s+f.qty, 0);
+  return { esperado, conferido, ok, pend, exc, fora, total: base.size };
+}
+function updateTicker(){
+  const t = computeTotals();
+  document.getElementById('tk-esperado').textContent = unlocked ? t.esperado : '🔒';
+  document.getElementById('tk-conferido').textContent = t.conferido;
+  document.getElementById('tk-divergencia').textContent = t.pend + t.exc;
+  document.getElementById('tk-fora').textContent = t.fora;
+}
+
+function renderResults(){
+  const t = computeTotals();
+  document.getElementById('sc-total').textContent = t.total;
+  document.getElementById('sc-ok').textContent = t.ok;
+  document.getElementById('sc-pend').textContent = t.pend;
+  document.getElementById('sc-exc').textContent = t.exc;
+
+  const onlyDiv = document.getElementById('filter-div').checked;
+  const rows = [];
+  base.forEach((item, code)=>{
+    const status = item.conferido === item.esperado ? 'ok' : (item.conferido < item.esperado ? 'pendente' : 'excedente');
+    if(onlyDiv && status === 'ok') return;
+    rows.push({ code, item, status });
+  });
+  // divergências primeiro
+  rows.sort((a,b)=> (a.status==='ok') - (b.status==='ok'));
+
+  document.getElementById('results-body').innerHTML = rows.map(r=>
+    '<tr>'+
+      '<td class="mono">'+r.code+'</td>'+
+      '<td>'+(r.item.descricao||'—')+'</td>'+
+      '<td class="mono">'+r.item.esperado+'</td>'+
+      '<td class="mono">'+r.item.conferido+'</td>'+
+      '<td class="mono" style="color:var(--text-dim);font-size:11.5px;">'+((r.item.embalagens||[]).join(' · ')||'—')+'</td>'+
+      '<td><span class="badge '+r.status+'">'+
+        (r.status==='ok'?'Completo':r.status==='pendente'?'Faltando':'Excedente')+
+      '</span></td>'+
+    '</tr>'
+  ).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px;">Nenhum item para mostrar.</td></tr>';
+}
+document.getElementById('filter-div').addEventListener('change', renderResults);
+
+/* =========================================================
+   SALVAR / RETOMAR SESSÃO
+   ========================================================= */
+document.getElementById('btn-resume-session').addEventListener('click', ()=>{
+  document.getElementById('session-input').click();
+});
+document.getElementById('session-input').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!data.base) throw new Error('formato inválido');
+      base = new Map(data.base);
+      foraDaBase = data.foraDaBase || [];
+      duplicateCodes = data.duplicateCodes || [];
+      lastScanLog = [];
+      scanHistory = [];
+      document.getElementById('last-scans-list').innerHTML = '';
+      showImportError('');
+      enableTabs();
+      updateTicker();
+      renderDupWarning();
+      updateUndoButton();
+      goToTab('scan');
+    }catch(err){
+      showImportError('Não consegui abrir esse arquivo de sessão. Verifique se é o .json salvo por este site.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+function saveSession(){
+  const payload = {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    base: Array.from(base.entries()),
+    foraDaBase,
+    duplicateCodes
+  };
+  const blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sessao-conferencia-cdrj-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.json';
+  a.click();
+}
+document.getElementById('btn-save-session').addEventListener('click', saveSession);
+
+/* =========================================================
+   COMPARTILHAR NO WHATSAPP
+   ========================================================= */
+function buildWhatsAppReport(){
+  const t = computeTotals();
+  const lines = [];
+  lines.push('*Conferência de Carga — CDRJ (Swift)*');
+  lines.push(new Date().toLocaleString('pt-BR'));
+  lines.push('');
+  lines.push('Esperado: ' + t.esperado + '  |  Conferido: ' + t.conferido);
+  lines.push('✅ Completos: ' + t.ok + '   ⚠️ Faltando: ' + t.pend + '   ❌ Excedente: ' + t.exc + '   🚫 Fora da base: ' + t.fora);
+
+  const divergentes = [];
+  base.forEach((item, code)=>{
+    if(item.conferido !== item.esperado){
+      divergentes.push('• ' + code + (item.descricao ? (' — ' + item.descricao) : '') + '  (esp ' + item.esperado + ' / conf ' + item.conferido + ')');
+    }
+  });
+  if(divergentes.length){
+    lines.push('');
+    lines.push('*Divergências:*');
+    lines.push(...divergentes.slice(0, 25));
+    if(divergentes.length > 25) lines.push('… +' + (divergentes.length - 25) + ' outros');
+  }
+  if(foraDaBase.length){
+    lines.push('');
+    lines.push('*Fora da base:* ' + foraDaBase.map(f=>f.codigo + ' (x' + f.qty + ')').join(', '));
+  }
+  return lines.join('\n');
+}
+document.getElementById('btn-share-whatsapp').addEventListener('click', ()=>{
+  const text = buildWhatsAppReport();
+  if(navigator.share){
+    navigator.share({ text }).catch(()=>{});
+  } else {
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  }
+});
+
+
+document.getElementById('btn-export').addEventListener('click', ()=>{
+  let csv = 'codigo;descricao;esperado;conferido;diferenca;status;qtd_embalagem\n';
+  base.forEach((item, code)=>{
+    const status = item.conferido === item.esperado ? 'completo' : (item.conferido < item.esperado ? 'faltando' : 'excedente');
+    const diff = item.conferido - item.esperado;
+    const embalagens = (item.embalagens||[]).join(',');
+    csv += [code, (item.descricao||'').replace(/;/g,','), item.esperado, item.conferido, diff, status, embalagens].join(';') + '\n';
+  });
+  if(foraDaBase.length){
+    csv += '\ncodigo;quantidade_lida;;;;fora_da_base;\n';
+    foraDaBase.forEach(f=>{ csv += f.codigo + ';' + f.qty + ';;;;fora_da_base;\n'; });
+  }
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'relatorio-conferencia-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.csv';
+  a.click();
+});
+
+document.getElementById('btn-reset-conf').addEventListener('click', ()=>{
+  if(!confirm('Zerar as quantidades conferidas e manter a base importada?')) return;
+  base.forEach(item=>{ item.conferido = 0; });
+  foraDaBase = [];
+  lastScanLog = [];
+  scanHistory = [];
+  autoArchived = false;
+  document.getElementById('last-scans-list').innerHTML = '';
+  updateUndoButton();
+  updateTicker();
+  renderResults();
+  persistCurrent();
+});
+
+function resetWorkingState(){
+  if(html5QrCode) stopScanner();
+  base = new Map(); foraDaBase = []; lastScanLog = []; scanHistory = []; duplicateCodes = [];
+  allRemessas = []; identificador = ''; autoArchived = false; rawRows = []; headers = [];
+  unlocked = false;
+  lsRemove(LS_CURRENT);
+  document.getElementById('mapping-block').style.display = 'none';
+  document.getElementById('last-scans-list').innerHTML = '';
+  fileInput.value = '';
+  document.querySelectorAll('.tab-btn')[1].disabled = true;
+  document.querySelectorAll('.tab-btn')[2].disabled = true;
+  updateUndoButton();
+  renderDupWarning();
+  updateTicker();
+}
+
+document.getElementById('btn-new-base').addEventListener('click', ()=>{
+  if(!confirm('Isso vai apagar a base e a conferência atual. Continuar?')) return;
+  resetWorkingState();
+  goToTab('import');
+});
+
+document.getElementById('btn-finish-conf').addEventListener('click', ()=>{
+  if(base.size === 0) return;
+  if(!confirm('Finalizar esta conferência? Ela será salva no histórico como concluída, e o painel atual será limpo para a próxima.')) return;
+  pushHistory(buildSnapshot('concluida'));
+  resetWorkingState();
+  goToTab('import');
+});
+
+document.getElementById('btn-cancel-conf').addEventListener('click', ()=>{
+  if(base.size === 0) return;
+  if(!confirm('Cancelar esta conferência? Ela será salva no histórico como cancelada, e o painel atual será limpo.')) return;
+  pushHistory(buildSnapshot('cancelada'));
+  resetWorkingState();
+  goToTab('import');
+});
+
+/* =========================================================
+   HISTÓRICO
+   ========================================================= */
+function fmtDate(iso){
+  try{ return new Date(iso).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return iso; }
+}
+const STATUS_LABEL = { em_andamento:'Em andamento', concluida:'Concluída', cancelada:'Cancelada' };
+
+function renderHistoryTab(){
+  const currentBox = document.getElementById('history-current');
+  if(base.size > 0){
+    const t = computeTotals();
+    currentBox.innerHTML =
+      '<div class="hist-card current">'+
+        '<div class="hist-top">'+
+          '<div><div class="hist-title">'+ (identificador || 'Conferência sem identificador') +'</div>'+
+          '<div class="hist-date">Em andamento</div></div>'+
+          '<span class="badge em_andamento">Em andamento</span>'+
+        '</div>'+
+        '<div class="hist-stats">'+
+          '<span>Esperado <b>'+t.esperado+'</b></span>'+
+          '<span>Conferido <b>'+t.conferido+'</b></span>'+
+          '<span>Divergência <b>'+(t.pend+t.exc)+'</b></span>'+
+          '<span>Fora da base <b>'+t.fora+'</b></span>'+
+        '</div>'+
+        '<div class="btn-row"><button class="btn btn-ghost" onclick="goToTab(\'scan\')">Continuar conferência</button></div>'+
+      '</div>';
+  } else {
+    currentBox.innerHTML = '';
+  }
+
+  const hist = lsGet(LS_HISTORY) || [];
+  const listBox = document.getElementById('history-list');
+  if(!hist.length){
+    listBox.innerHTML = '<div class="hist-empty">Nenhuma conferência no histórico ainda.</div>';
+    return;
+  }
+  listBox.innerHTML = hist.map(h=>{
+    const t = h.totals || {};
+    return (
+      '<div class="hist-card">'+
+        '<div class="hist-top">'+
+          '<div><div class="hist-title">'+ h.identificador +'</div>'+
+          '<div class="hist-date">'+ fmtDate(h.savedAt) +'</div></div>'+
+          '<span class="badge '+h.status+'">'+ (STATUS_LABEL[h.status]||h.status) +'</span>'+
+        '</div>'+
+        '<div class="hist-stats">'+
+          '<span>Esperado <b>'+(t.esperado??'—')+'</b></span>'+
+          '<span>Conferido <b>'+(t.conferido??'—')+'</b></span>'+
+          '<span>Divergência <b>'+((t.pend??0)+(t.exc??0))+'</b></span>'+
+          '<span>Fora da base <b>'+(t.fora??0)+'</b></span>'+
+        '</div>'+
+        '<div class="btn-row">'+
+          '<button class="btn btn-ghost" onclick="reopenHistoryEntry(\''+h.id+'\')">↺ Reabrir</button>'+
+          '<button class="btn btn-ghost" onclick="deleteHistoryEntry(\''+h.id+'\')">🗑 Excluir</button>'+
+        '</div>'+
+      '</div>'
+    );
+  }).join('');
+}
+
+function reopenHistoryEntry(id){
+  const hist = lsGet(LS_HISTORY) || [];
+  const idx = hist.findIndex(h=>h.id === id);
+  if(idx < 0) return;
+  if(base.size > 0 && !confirm('Isso vai substituir a conferência em andamento atual por essa do histórico. Continuar?')) return;
+
+  const entry = hist[idx];
+  if(html5QrCode) stopScanner();
+  base = new Map(entry.base);
+  foraDaBase = entry.foraDaBase || [];
+  duplicateCodes = entry.duplicateCodes || [];
+  identificador = entry.identificador || '';
+  allRemessas = [];
+  autoArchived = false;
+  lastScanLog = []; scanHistory = [];
+
+  hist.splice(idx, 1);
+  lsSet(LS_HISTORY, hist);
+  persistCurrent();
+
+  enableTabs();
+  renderDupWarning();
+  updateTicker();
+  updateUndoButton();
+  document.getElementById('last-scans-list').innerHTML = '';
+  renderHistoryTab();
+  goToTab('scan');
+}
+
+function deleteHistoryEntry(id){
+  if(!confirm('Excluir esta conferência do histórico? Essa ação não pode ser desfeita.')) return;
+  let hist = lsGet(LS_HISTORY) || [];
+  hist = hist.filter(h=>h.id !== id);
+  lsSet(LS_HISTORY, hist);
+  renderHistoryTab();
+}
+
+/* =========================================================
+   RESTAURAR CONFERÊNCIA EM ANDAMENTO (ao carregar a página)
+   ========================================================= */
+(function restoreFromLocalStorage(){
+  const cur = lsGet(LS_CURRENT);
+  if(!cur || !cur.base || !cur.base.length) return;
+  base = new Map(cur.base);
+  foraDaBase = cur.foraDaBase || [];
+  duplicateCodes = cur.duplicateCodes || [];
+  identificador = cur.identificador || '';
+  lastScanLog = []; scanHistory = []; autoArchived = false;
+  enableTabs();
+  renderDupWarning();
+  updateTicker();
+  updateUndoButton();
+  document.getElementById('scan-status').textContent = 'Conferência em andamento restaurada automaticamente.';
+  goToTab('scan');
+})();
+</script>
+</body>
+</html>
