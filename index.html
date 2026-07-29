@@ -349,9 +349,9 @@ td.mono{font-family:var(--font-mono);}
           <label>Coluna da descrição (opcional)</label>
           <select id="col-desc"></select>
           <div style="height:12px;"></div>
-          <label>Coluna da quantidade esperada</label>
+          <label>Coluna de quantidade de embalagens (opcional — só informativo)</label>
           <select id="col-qty"></select>
-          <div class="sub" style="margin:8px 0 0;">Se não houver coluna de quantidade, cada linha do arquivo conta como 1 unidade esperada (linhas repetidas do mesmo código são somadas).</div>
+          <div class="sub" style="margin:8px 0 0;">Cada linha da planilha é sempre <b>1 embalagem (caixa)</b> a conferir — esse valor não define quantas conferências serão feitas, fica só como referência (peso, quantidade de itens etc).</div>
           <div style="height:12px;"></div>
           <label>Coluna da remessa (opcional)</label>
           <select id="col-remessa"></select>
@@ -425,7 +425,7 @@ td.mono{font-family:var(--font-mono);}
 
       <div class="preview-wrap">
         <table>
-          <thead><tr><th>Código</th><th>Descrição</th><th>Esperado</th><th>Conferido</th><th>Status</th></tr></thead>
+          <thead><tr><th>Código</th><th>Descrição</th><th>Esperado</th><th>Conferido</th><th>Qtd. embalagem</th><th>Status</th></tr></thead>
           <tbody id="results-body"></tbody>
         </table>
       </div>
@@ -546,6 +546,80 @@ const CODE_CANDIDATES = ['rg','codigo','code','sku','ean','barcode','codbarras',
 const DESC_CANDIDATES = ['descricao','description','produto','item','nome','desc'];
 const QTY_CANDIDATES  = ['quantidade','quantidadeesperada','qtd','qtde','qtyesperada','expected','qty','quantity'];
 const REMESSA_CANDIDATES = ['remessa','numeroremessa','embarque','carga','nrremessa'];
+
+/* =========================================================
+   LEITURA DE ETIQUETA SECUNDÁRIA (GS1-128 / DUN14)
+   Camada extra de identificação: só entra em ação quando o
+   código lido NÃO bate direto com nenhum RG da base. Nunca
+   assume uma regra fixa — só aceita um resultado quando ele
+   bate com EXATAMENTE UM código já confirmado na base importada.
+   ========================================================= */
+
+// AIs (Application Identifiers) GS1 de tamanho fixo mais comuns em etiqueta logística.
+// Tabela extensível: para suportar um novo AI no futuro, basta adicionar uma linha aqui.
+const GS1_FIXED_AI = { '00':18, '01':14, '02':14, '11':6, '12':6, '13':6, '15':6, '16':6, '17':6, '20':2 };
+const GS1_VARIABLE_AI = ['10','21','22','30','37']; // lote, série, cpv, contagem — consumidos até separador ou fim da string
+function isMeasurementAI(ai4){ return /^3[0-6]\d\d$/.test(ai4); } // família 310x–369x: AI de 4 dígitos + valor de 6 dígitos (peso, volume etc)
+
+function parseGS1_128(raw){
+  const GS = String.fromCharCode(29); // separador padrão GS1 entre campos variáveis
+  const result = {};
+  let i = 0;
+  while(i < raw.length){
+    const ai4 = raw.substr(i,4);
+    if(/^\d{4}$/.test(ai4) && isMeasurementAI(ai4)){
+      const val = raw.substr(i+4,6);
+      if(/^\d{6}$/.test(val)){ result[ai4] = val; i += 10; continue; }
+    }
+    const ai2 = raw.substr(i,2);
+    if(GS1_FIXED_AI[ai2] !== undefined){
+      result[ai2] = raw.substr(i+2, GS1_FIXED_AI[ai2]);
+      i += 2 + GS1_FIXED_AI[ai2];
+      continue;
+    }
+    if(GS1_VARIABLE_AI.includes(ai2)){
+      let end = raw.indexOf(GS, i+2);
+      if(end === -1) end = raw.length;
+      result[ai2] = raw.substring(i+2, end);
+      i = end + (raw[end] === GS ? 1 : 0);
+      continue;
+    }
+    break; // trecho não reconhecido — para o parse aqui em vez de arriscar interpretação errada
+  }
+  return result;
+}
+
+function candidatesByLength(str, knownLengths){
+  const out = new Set();
+  knownLengths.forEach(L=>{
+    if(str.length > L){ out.add(str.slice(-L)); out.add(str.slice(0, L)); }
+  });
+  return Array.from(out);
+}
+
+// Tenta resolver um código lido para um RG já presente na base.
+// Retorna { code, matchType, raw, gtin14? } — matchType: 'direto' | 'gs1' | 'aproximado' | 'nao_encontrado'
+function resolveScannedCode(rawInput){
+  const raw = normalizeCode(rawInput);
+  if(base.has(raw)) return { code: raw, matchType: 'direto', raw };
+  if(base.size === 0) return { code: raw, matchType: 'nao_encontrado', raw };
+
+  const knownLengths = Array.from(new Set(Array.from(base.keys()).map(k=>k.length)));
+
+  // Camada 1: reconhece a etiqueta como GS1-128 e usa o GTIN-14 (AI 01) — o campo padrão de identificação do produto
+  const parsed = parseGS1_128(raw);
+  if(parsed['01'] && /^\d{14}$/.test(parsed['01'])){
+    const gtin14 = parsed['01'];
+    const matches = new Set(candidatesByLength(gtin14, knownLengths).filter(c=>base.has(c)));
+    if(matches.size === 1) return { code: Array.from(matches)[0], matchType: 'gs1', raw, gtin14 };
+  }
+
+  // Camada 2: fallback genérico — tenta pedaços do código bruto, caso não seja GS1-128 "de livro-texto"
+  const matches2 = new Set(candidatesByLength(raw, knownLengths).filter(c=>base.has(c)));
+  if(matches2.size === 1) return { code: Array.from(matches2)[0], matchType: 'aproximado', raw };
+
+  return { code: raw, matchType: 'nao_encontrado', raw };
+}
 
 function guessColumn(cols, candidates){
   for(const c of cols){ if(candidates.includes(normalize(c))) return c; }
@@ -724,7 +798,7 @@ function onRowsParsed(rows){
     selRemessa.appendChild(new Option(h,h));
   });
   selDesc.appendChild(new Option('— nenhuma —',''));
-  selQty.appendChild(new Option('— nenhuma (contar 1 por linha) —',''));
+  selQty.appendChild(new Option('— nenhuma —',''));
   selRemessa.appendChild(new Option('— nenhuma —',''));
 
   const gCode = guessColumn(headers, CODE_CANDIDATES) || headers[0];
@@ -766,14 +840,17 @@ document.getElementById('btn-confirm-import').addEventListener('click', ()=>{
     const code = normalizeCode(row[codeCol]);
     if(!code) return;
     const desc = descCol ? String(row[descCol] ?? '') : '';
-    const qty = qtyCol ? (Number(row[qtyCol]) || 0) : 1;
 
     if(!base.has(code)){
-      base.set(code, { descricao: desc, esperado: 0, conferido: 0 });
+      base.set(code, { descricao: desc, esperado: 0, conferido: 0, embalagens: [] });
     }
     const item = base.get(code);
-    item.esperado += qty;
+    item.esperado += 1; // regra: cada linha da planilha = 1 embalagem (caixa) a conferir
     if(!item.descricao && desc) item.descricao = desc;
+    if(qtyCol){
+      const rawQty = row[qtyCol];
+      if(rawQty !== undefined && rawQty !== '') item.embalagens.push(String(rawQty));
+    }
 
     if(remessaCol){
       const remessa = normalizeCode(row[remessaCol]);
@@ -816,26 +893,30 @@ document.getElementById('btn-confirm-import').addEventListener('click', ()=>{
    ESCANEAMENTO
    ========================================================= */
 function onCodeDetected(rawCode, fromCamera){
-  const code = normalizeCode(rawCode);
-  if(!code) return;
+  const resolved = resolveScannedCode(rawCode);
+  if(!resolved.code) return;
 
   const now = Date.now();
-  if(code === scanCooldown.code && (now - scanCooldown.time) < 900) return; // evita reabrir o modal duas vezes pro mesmo código
-  scanCooldown = { code, time: now };
+  if(resolved.code === scanCooldown.code && (now - scanCooldown.time) < 900) return; // evita reabrir o modal duas vezes pro mesmo código
+  scanCooldown = { code: resolved.code, time: now };
 
   if(fromCamera && html5QrCode){ try{ html5QrCode.pause(true); }catch(e){} }
-  openQtyModal(code, fromCamera);
+  openQtyModal(resolved, fromCamera);
 }
 
-function openQtyModal(code, fromCamera){
+function openQtyModal(resolved, fromCamera){
+  const code = resolved.code;
   const item = base.get(code);
-  pendingScan = { code, item, fromCamera };
+  pendingScan = { code, item, fromCamera, matchType: resolved.matchType };
 
   document.getElementById('qm-code').textContent = code;
   document.getElementById('qm-desc').textContent = item ? (item.descricao || '(sem descrição)') : 'Código não encontrado na base';
-  document.getElementById('qm-info').textContent = item
-    ? ('Esperado: ' + item.esperado + '  ·  Já conferido: ' + item.conferido)
-    : '';
+
+  let infoLines = [];
+  if(item) infoLines.push('Esperado: ' + item.esperado + '  ·  Já conferido: ' + item.conferido);
+  if(resolved.matchType === 'gs1') infoLines.push('🔗 Identificado via etiqueta GS1-128 (lido: ' + resolved.raw + ')');
+  else if(resolved.matchType === 'aproximado') infoLines.push('🔗 Identificado por aproximação de código (lido: ' + resolved.raw + ')');
+  document.getElementById('qm-info').textContent = infoLines.join('  ·  ');
 
   const qtyInput = document.getElementById('qm-qty');
   qtyInput.value = 1;
@@ -856,11 +937,11 @@ function closeQtyModal(){
 function confirmQtyModal(){
   if(!pendingScan) return;
   const qty = Math.max(1, parseInt(document.getElementById('qm-qty').value, 10) || 1);
-  registerScan(pendingScan.code, qty);
+  registerScan(pendingScan.code, qty, pendingScan.matchType);
   closeQtyModal();
 }
 
-function registerScan(code, qty){
+function registerScan(code, qty, matchType){
   let kind, statusLabel, item = base.get(code);
   const wasForaDaBase = !item;
   if(!item){
@@ -874,6 +955,7 @@ function registerScan(code, qty){
     else if(item.conferido === item.esperado){ kind = 'ok'; statusLabel = 'Completo (+' + qty + ')'; }
     else { kind = 'warn'; statusLabel = 'Faltando ' + (item.esperado - item.conferido) + ' (+' + qty + ')'; }
   }
+  if(matchType === 'gs1' || matchType === 'aproximado'){ statusLabel += ' 🔗'; }
   scanHistory.push({ code, qty, wasForaDaBase });
   feedback(kind);
   logScan(code, statusLabel, kind, item);
@@ -1062,11 +1144,12 @@ function renderResults(){
       '<td>'+(r.item.descricao||'—')+'</td>'+
       '<td class="mono">'+r.item.esperado+'</td>'+
       '<td class="mono">'+r.item.conferido+'</td>'+
+      '<td class="mono" style="color:var(--text-dim);font-size:11.5px;">'+((r.item.embalagens||[]).join(' · ')||'—')+'</td>'+
       '<td><span class="badge '+r.status+'">'+
         (r.status==='ok'?'Completo':r.status==='pendente'?'Faltando':'Excedente')+
       '</span></td>'+
     '</tr>'
-  ).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:20px;">Nenhum item para mostrar.</td></tr>';
+  ).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px;">Nenhum item para mostrar.</td></tr>';
 }
 document.getElementById('filter-div').addEventListener('change', renderResults);
 
@@ -1161,15 +1244,16 @@ document.getElementById('btn-share-whatsapp').addEventListener('click', ()=>{
 
 
 document.getElementById('btn-export').addEventListener('click', ()=>{
-  let csv = 'codigo;descricao;esperado;conferido;diferenca;status\n';
+  let csv = 'codigo;descricao;esperado;conferido;diferenca;status;qtd_embalagem\n';
   base.forEach((item, code)=>{
     const status = item.conferido === item.esperado ? 'completo' : (item.conferido < item.esperado ? 'faltando' : 'excedente');
     const diff = item.conferido - item.esperado;
-    csv += [code, (item.descricao||'').replace(/;/g,','), item.esperado, item.conferido, diff, status].join(';') + '\n';
+    const embalagens = (item.embalagens||[]).join(',');
+    csv += [code, (item.descricao||'').replace(/;/g,','), item.esperado, item.conferido, diff, status, embalagens].join(';') + '\n';
   });
   if(foraDaBase.length){
-    csv += '\ncodigo;quantidade_lida;;;;fora_da_base\n';
-    foraDaBase.forEach(f=>{ csv += f.codigo + ';' + f.qty + ';;;;fora_da_base\n'; });
+    csv += '\ncodigo;quantidade_lida;;;;fora_da_base;\n';
+    foraDaBase.forEach(f=>{ csv += f.codigo + ';' + f.qty + ';;;;fora_da_base;\n'; });
   }
   const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
   const a = document.createElement('a');
